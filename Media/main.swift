@@ -87,11 +87,41 @@ func contact() throws {
     let img=NSBitmapImageRep(cgImage:g.makeImage()!)
     try img.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent("茉莉雨待机图鉴.png"))
 }
-func movie() throws {
+func wardrobe() throws {
+    let outfits = Outfit.allCases
+    let poses: [Scene] = [.kitten, .gala, .fan, .oracle, .lyre]
+    let w = 360 * outfits.count, h = 439
+    let g = context(w, h*2), skyImage = sky(w, h, outfits.count)
+    for y in [0,h] { g.draw(skyImage, in: CGRect(x:0,y:y,width:w,height:h)) }
+    rig.layout(367)
+    for (i,outfit) in outfits.enumerated() {
+        rig.wear(outfit)
+        for row in 0...1 {
+            let pose: Scene = row == 0 ? .idle : poses[i]
+            g.saveGState()
+            g.translateBy(x:0,y:Double((1-row)*h))
+            draw(g,Motion(scene:pose,t:1.2,elapsed:2.3,x:-0.33,y:0.25),
+                 row == 0 ? outfit.title : pose.rawValue, x:180+360*Double(i),y:55,side:367,label:23.5)
+            g.restoreGState()
+        }
+    }
+    let img = NSBitmapImageRep(cgImage:g.makeImage()!)
+    try img.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent("茉莉雨衣橱.png"))
+}
+func movie(closet: Bool) throws {
     let w=720,h=820,fps:Int32=24
     let backdrop=sky(w,h,1)
-    let cues:[(Scene,String,Int)]=Scene.fresh.map{($0,$0.rawValue,120)}
-    let url=output.appendingPathComponent("茉莉雨待机演示.mp4")
+    var cues: [(Outfit,Scene,String,Int)] = []
+    if closet {
+        for scene in [Scene.idle,.kitten,.casting] {
+            for outfit in Outfit.allCases {
+                cues.append((outfit,scene,outfit.title + " · " + scene.rawValue,48))
+            }
+        }
+    } else {
+        cues = Scene.fresh.map{(.frost,$0,$0.rawValue,120)}
+    }
+    let url=output.appendingPathComponent(closet ? "茉莉雨换装演示.mp4" : "茉莉雨待机演示.mp4")
     let file=try AVAssetWriter(outputURL:url,fileType:.mp4)
     let input=AVAssetWriterInput(mediaType:.video,outputSettings:[AVVideoCodecKey:AVVideoCodecType.h264,AVVideoWidthKey:w,AVVideoHeightKey:h,AVVideoCompressionPropertiesKey:[AVVideoAverageBitRateKey:4350000,AVVideoMaxKeyFrameIntervalKey:48]])
     let bridge=AVAssetWriterInputPixelBufferAdaptor(assetWriterInput:input,sourcePixelBufferAttributes:[kCVPixelBufferPixelFormatTypeKey as String:kCVPixelFormatType_32BGRA,kCVPixelBufferWidthKey as String:w,kCVPixelBufferHeightKey as String:h,kCVPixelBufferCGImageCompatibilityKey as String:true,kCVPixelBufferCGBitmapContextCompatibilityKey as String:true])
@@ -99,7 +129,8 @@ func movie() throws {
     precondition(file.startWriting());file.startSession(atSourceTime:.zero)
     rig.layout(682)
     var num=0
-    for (mode,title,n) in cues{
+    for (outfit,mode,title,n) in cues{
+        rig.wear(outfit)
         for j in 0..<n {
             autoreleasepool {
                 while !input.isReadyForMoreMediaData {
@@ -130,4 +161,8 @@ func movie() throws {
     print("Encoded",num,"frames at",fps)
 }
 try contact()
-if !CommandLine.arguments.contains("--still"){try movie()}
+try wardrobe()
+if !CommandLine.arguments.contains("--still") {
+    if !CommandLine.arguments.contains("--wardrobe") { try movie(closet:false) }
+    try movie(closet:true)
+}

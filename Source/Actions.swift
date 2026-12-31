@@ -21,7 +21,6 @@ extension Companion {
         leaveIdle();reel=nil;resting=false
         let result=friends.respond(spot,at:age)
         remember(friends.score,"points")
-        if !check {unlockIfReady()}
         act(result,for:result == .gift ? 4.6:2.2)
         if spot == .body {
             let stamp=lastEvent
@@ -102,9 +101,13 @@ extension Companion {
         let c=Calendar.current.dateComponents([.month,.day],from:Date())
         return (c.month==12 && c.day==31) || (c.month==1 && c.day==1)
     }
-    func unlockIfReady(){
-        guard !unlocked && (winterFestival || countDays>=7 || friends.score>=40) else{return}
-        unlocked=true;remember(true,"gala")
+    func changeOutfit(_ outfit: Outfit) {
+        guard art.atlas.outfit != outfit else { return }
+        // Keep the current action, its clock and any latched idle pose intact.
+        art.wear(outfit)
+        remember(outfit.rawValue, "outfit")
+        contactUntil = 0
+        lastPaint = -1
     }
     func starlight(){
         cancelExtra();act(.gala,for:20)
@@ -129,6 +132,13 @@ extension Companion {
         note(m,"\(nick)  ·  第 \(countDays) 天  ·  \(friends.label)")
         row(m,chatting ? "回到聊天小窗":"和茉莉雨聊天…"){self.showChat()}
         row(m,"打开 ChatGPT"){self.openChat()}
+        let wardrobe = sub("衣橱 · " + art.atlas.outfit.title)
+        for outfit in Outfit.allCases {
+            row(wardrobe, outfit.title, art.atlas.outfit == outfit) { self.changeOutfit(outfit) }
+            wardrobe.items.last?.image = Outfit.preview(outfit)
+        }
+        wardrobe.addItem(.separator())
+        note(wardrobe, "换装保留当前姿势和待机时间")
         let idleMenu=sub(hold.pose.map{"待机 · "+$0.rawValue} ?? "待机姿势")
         if let pose=hold.pose {
             let d=Int(hold.waited(age))
@@ -184,13 +194,15 @@ extension Companion {
                 else {self.voice(line,style:.idle(f),preview:true)}
             }
         }
-        if reel==nil {row(m,"演一遍新动作"){self.demo(nil)}}
+        if reel==nil {row(m,"演一遍所有动作"){self.demo(nil)}}
         if reel != nil || timed != nil {row(m,"回到自动模式"){self.cancelExtra()}}
         let poses=sub("动作预览")
-        for item in Scene.demo {row(poses,item.rawValue){self.demo(item)}}
-        poses.addItem(.separator())
-        if unlocked {row(poses,"✦  星夜礼服"){self.starlight()}}
-        else {note(poses,"星夜礼服 · 陪伴 7 天或跨年解锁")}
+        for scene in Scene.demo {
+            if scene == .idle || scene == .smile { poses.addItem(.separator()) }
+            row(poses, scene.rawValue) {
+                if scene == .gala { self.starlight() } else { self.demo(scene) }
+            }
+        }
         row(m,resting ? "叫醒茉莉雨":"打个盹"){self.toggleRest()}
         row(m,front != nil || seatFallback ? "从窗边下来":"坐到前台窗口上沿"){self.sit()}
         m.addItem(.separator())

@@ -2,12 +2,14 @@ import AppKit
 import QuartzCore
 
 final class Rig {
-    let atlas=Drawings()
+    private(set) var atlas = Drawings()
+    private var lastMotion = Motion()
     let canvas=CALayer(),root=CALayer(), plane=CALayer()
     let right=Joint(),left=Joint(),tail=Joint(), curl=Joint(),body=Joint(),head=Joint(),jewel=Joint()
     let locks=[Joint(),Joint()]
+    private let eyelid = CALayer()
     let glances=[CALayer(),CALayer()]
-    let irisRects=[CGRect(x:292,y:83,width:16,height:11),CGRect(x:317,y:78,width:18,height:11)]
+    private var irisRects = Outfit.frost.eyes
     var pose:Pose = .stand, scene:Scene = .idle
     var fx:FX!
     var zoom:CGFloat=1
@@ -27,18 +29,47 @@ final class Rig {
             curl.contentsRect=CGRect(x:0,y:0,width:0.52,height:0.332)
             for n in locks {n.select(atlas.parts[2])}
             jewel.select(atlas.parts[3])
-            for (n,r) in zip(glances,irisRects) {
-                n.bounds=CGRect(origin:.zero,size:r.size)
-                n.contents=atlas.body[0].image
-                n.contentsRect=CGRect(x:r.minX/field,y:1-r.maxY/field,width:r.width/field,height:r.height/field)
-                let cut=CAShapeLayer()
-                cut.path=CGPath(ellipseIn:n.bounds.insetBy(dx:1.1,dy:0.35),transform:nil)
-                n.mask=cut;head.addSublayer(n)
-            }
+            for glance in glances { head.addSublayer(glance) }
+            // The halo shifts the closed-eye drawing horizontally on the star sheet.
+            // Use its right eyelid for the single-eye wink as well.
+            eyelid.bounds = CGRect(x: 0, y: 0, width: 27, height: 20)
+            eyelid.position = at(329, 95)
+            eyelid.contentsRect = CGRect(x: 292/field, y: 1-105/field, width: 27/field, height: 20/field)
+            eyelid.cornerRadius = 9
+            eyelid.masksToBounds = true
+            head.addSublayer(eyelid)
+            setEyes()
             fx=FX(plane)
             layout(288);render(Motion())
         }
     }
+    private func setEyes() {
+        irisRects = atlas.outfit.eyes
+        eyelid.contents = atlas.outfit == .star ? atlas.body[Pose.blink.rawValue].image : nil
+        for (glance, r) in zip(glances, irisRects) {
+            glance.bounds = CGRect(origin: .zero, size: r.size)
+            glance.contents = atlas.body[0].image
+            glance.contentsRect = CGRect(x: r.minX/field, y: 1-r.maxY/field,
+                                         width: r.width/field, height: r.height/field)
+            let cut = CAShapeLayer()
+            cut.path = CGPath(ellipseIn: glance.bounds.insetBy(dx: 1.1, dy: 0.35), transform: nil)
+            glance.mask = cut
+        }
+    }
+
+    func wear(_ outfit: Outfit) {
+        guard atlas.outfit != outfit else { return }
+        // Decode just the next set. Repaint all layers in the same transaction.
+        let next = Drawings(outfit)
+        noImplicit {
+            atlas = next
+            head.select(next.body[0])
+            setEyes()
+            oldClassic = nil
+            render(lastMotion)
+        }
+    }
+
     func layout(_ size:CGFloat) {
         noImplicit {
             canvas.frame=CGRect(x:0,y:0,width:size,height:size)
@@ -61,14 +92,18 @@ final class Rig {
             mask.startPoint=P(x:0.5,y:1);mask.endPoint=P(x:0.5,y:0)
             let a=NSColor.black.cgColor,b=NSColor.clear.cgColor
             mask.colors=upper ? [a,b]:[b,a]
-            mask.locations=upper ? [0.183,0.221]:[0.155,0.179]
+            if atlas.outfit == .star {
+                mask.locations = upper ? [0.203,0.234] : [0.176,0.20]
+            } else {
+                mask.locations = upper ? [0.183,0.221] : [0.155,0.179]
+            }
             return mask
         }
         head.mask=fade(true);body.mask=fade(false)
     }
     func render(_ m:Motion){
         noImplicit {
-            scene=m.scene;pose=m.pose
+            lastMotion=m;scene=m.scene;pose=m.pose
             let rest=pose == .sleep, sitting=pose.sitting
             let t=m.lowMotion ? 0:m.t
             let age=m.elapsed
@@ -87,7 +122,9 @@ final class Rig {
                 let tip:CGFloat = scene == .listening ? -0.087 : scene == .smile ? 0.064:0
                 let x=m.x,y=m.y
                 head.select(pic)
-                head.position=at(316+x*3,116-1.24*breathe-y*1.55)
+                eyelid.isHidden = atlas.outfit != .star || pose != .wink
+                let offset = atlas.outfit == .star && (pose == .smile || pose == .blink) ? CGFloat(24) : 0
+                head.position=at(316+x*3+offset,116-1.24*breathe-y*1.55)
                 head.rotate(-0.037*x-0.016*sin(1.15*t)+tip-m.drag*0.038,0.13*x,-0.099*y)
                 for (n,r) in zip(glances,irisRects) {
                     n.isHidden = pose != .stand

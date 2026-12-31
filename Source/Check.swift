@@ -136,6 +136,55 @@ extension Companion {
         cancelExtra();friends=Friendship();activeAt=before
         print("PASS 20,001 simulated seconds, locked across work and reminders, 6 stages, manual reset")
     }
+    func wardrobeTests(side: CGFloat) {
+        precondition(Outfit(saved: nil) == .frost && Outfit(saved: "missing") == .frost)
+        // Switch during a held idle animation, including the final return to the original.
+        enterIdle(.kitten)
+        let since = hold.since, next = hold.next
+        for outfit in Array(Outfit.allCases.dropFirst()) + [.frost] {
+            art.render(Motion(scene: .kitten, t: 50, elapsed: 28))
+            let current = art.atlas.outfit
+            let menu = actions().item(withTitle: "衣橱 · " + current.title)!.submenu!
+            let rows = menu.items.filter { $0.image != nil }
+            precondition(rows.count == Outfit.allCases.count)
+            precondition(rows.filter { $0.state == .on }.map { $0.title } == [current.title])
+            let before = art.body.picture
+            performChoice(menu.item(withTitle: outfit.title)!)
+            precondition(art.atlas.outfit == outfit && art.body.picture !== before)
+            precondition(Outfit(saved: outfit.rawValue) == outfit)
+            precondition(hold.since == since && hold.next == next && hold.pose == .kitten)
+            precondition(choose(since + 7200, 0).0 == .kitten && art.pose == .kitten)
+            precondition(art.body.picture === art.atlas.body[Pose.kitten.rawValue])
+            precondition(volume.percent == 0 && !speaker.busy)
+            precondition(art.atlas.body.count == Pose.allCases.count)
+            var poses = Set<Pose>()
+            for mode in Scene.allCases {
+                art.render(Motion(scene: mode, t: 1.6, elapsed: 0.8))
+                precondition(art.pose == mode.pose && art.atlas.outfit == outfit)
+                poses.insert(art.pose)
+                let layer = art.pose.classic ? art.head : art.body
+                precondition(layer.picture === art.atlas.body[art.pose.rawValue])
+                var seen = Set<Spot>()
+                for i in 1..<74 {
+                    for j in 1..<74 {
+                        let p = P(x: CGFloat(i)*side/74, y: CGFloat(j)*side/74)
+                        if let spot = art.part(at: p) { seen.insert(spot) }
+                    }
+                }
+                let missing = Set(Spot.allCases).subtracting(seen)
+                precondition(missing.isEmpty, "Missing \(outfit) \(mode) \(missing)")
+                precondition(art.part(at: P(x: 2, y: 2)) == nil)
+            }
+            art.render(Motion(closed: true))
+            precondition(art.pose == .blink && art.head.picture === art.atlas.body[Pose.blink.rawValue])
+            poses.insert(.blink)
+            precondition(poses == Set(Pose.allCases))
+            print("PASS", outfit.title, Scene.allCases.count, "scenes,", poses.count, "poses,", Spot.allCases.count, "zones per scene")
+        }
+        cancelExtra()
+        art.render(Motion())
+    }
+
     func runTests(){
         guard let screen=window.screen else {fatalError("Window missing")}
         let area=screen.visibleFrame, first=window.frame
@@ -144,24 +193,8 @@ extension Companion {
         precondition(!window.isKeyWindow && !window.canBecomeKey && !window.isOpaque)
         precondition(art.atlas.body.count==Pose.allCases.count)
         checkWork();checkHabits();holdAndVoiceTests()
-        var points=[Spot:P]()
-        for mode in Scene.allCases {
-            art.render(Motion(scene:mode,t:1.6,elapsed:0.8))
-            precondition(art.pose==mode.pose)
-            points.removeAll()
-            for i in 1..<74 {
-                for j in 1..<74 {
-                    let p=P(x:CGFloat(i)*side/74,y:CGFloat(j)*side/74)
-                    if let spot=part(at:p),points[spot]==nil {points[spot]=p}
-                }
-            }
-            if points.count != Spot.allCases.count {print("Missing in",mode,Spot.allCases.filter{points[$0]==nil})}
-            precondition(points.count==Spot.allCases.count && part(at:P(x:2,y:2))==nil)
-        }
-        art.render(Motion(closed:true));precondition(art.pose == .blink)
-        art.render(Motion())
-        print("PASS \(Scene.allCases.count) scenes, \(Pose.allCases.count) drawings, \(Spot.allCases.count) zones per pose")
-        points=[.body:P(x:side*0.586,y:side*0.39),.chest:P(x:side*0.47,y:side*0.738),.leg:P(x:side*0.46,y:side*0.309),.intimate:P(x:side*0.493,y:side*0.53),.head:P(x:side*0.5,y:side*0.85),
+        wardrobeTests(side: side)
+        let points: [Spot: P] = [.body:P(x:side*0.586,y:side*0.39),.chest:P(x:side*0.47,y:side*0.738),.leg:P(x:side*0.46,y:side*0.309),.intimate:P(x:side*0.493,y:side*0.53),.head:P(x:side*0.5,y:side*0.85),
                 .horn:P(x:side*0.46875,y:side*0.9583),.tail:P(x:side*0.84375,y:side*0.375),
                 .wing:P(x:side*0.25,y:side*0.70)]
         let canProbe = !displayUnavailable()
@@ -215,7 +248,6 @@ extension Companion {
         let gown=window.convertPoint(toScreen:points[.body]!)
         view.mouseDown(with:mouse(.leftMouseDown,gown,2));view.mouseUp(with:mouse(.leftMouseUp,gown,2))
         precondition(timed?.scene == .wink)
-        unlocked=true
         let m=actions()
         let idle=m.item(withTitle:"待机姿势")!.submenu!
         performChoice(idle.item(withTitle:"膝上抱猫")!);precondition(choose(age+8000,1).0 == .kitten)
@@ -246,10 +278,16 @@ extension Companion {
         precondition(!speaker.busy && flag("lines"))
         print("PASS 0% default, mute cancels playback, restores 30%, bubbles remain enabled")
         let menu=m.item(withTitle:"动作预览")!.submenu!
-        precondition(menu.items.count==Scene.demo.count+2)
+        precondition(Set(Scene.demo) == Set(Scene.allCases))
+        precondition(menu.items.filter { !$0.isSeparatorItem }.map { $0.title } == Scene.demo.map { $0.rawValue })
         performChoice(menu.items.last!);precondition(timed?.scene == .gala)
-        performChoice(m.item(withTitle:"演一遍新动作")!)
+        let expires = timed?.end
+        changeOutfit(.rose)
+        precondition(timed?.scene == .gala && timed?.end == expires)
+        performChoice(m.item(withTitle:"演一遍所有动作")!)
         let t=reel!
+        changeOutfit(.frost)
+        precondition(reel == t)
         for (i,scene) in Scene.demo.enumerated() {precondition(choose(t+Double(i)*3.4+0.2,0).0==scene)}
         _=choose(t+100,0);precondition(reel==nil)
         print("PASS gestures, drag, edge, position, size, menus, reel, outfit and double-click routing")

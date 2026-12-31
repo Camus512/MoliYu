@@ -11,7 +11,7 @@ final class Companion:NSObject, NSApplicationDelegate {
     private func migrate(){
         guard !flag("v5Imported") else{return}
         let prior=prefs.persistentDomain(forName:"local.xiaolong.aurora") ?? [:]
-        for key in ["one","thread","followTasks","autoLimits","look","status","lines","size","avoid","name","water","walk","points","met","gala"] {
+        for key in ["one","thread","followTasks","autoLimits","look","status","lines","size","avoid","name","water","walk","points","met"] {
             if let value=prior[key] {remember(value,key)}
         }
         remember(true,"v5Imported")
@@ -40,7 +40,7 @@ final class Companion:NSObject, NSApplicationDelegate {
     var friends=Friendship(),habit=Habit()
     var db:URL?
     var motion=Motion()
-    var caughtUp=false,quiet=false,passDrag=false,previousButtons=0,unlocked=false
+    var caughtUp=false,quiet=false,passDrag=false,previousButtons=0
     var lastSpot:Spot?, pressedAt=P.zero, contactUntil=0.0
     var nextDisplayCheck=0.0
     var quotaTicket=0
@@ -69,14 +69,14 @@ final class Companion:NSObject, NSApplicationDelegate {
             if flag("walk"){habit.walk=now+3000}
             let day=Calendar.current.startOfDay(for:Date())
             if prefs.object(forKey:"met")==nil {prefs.set(day,forKey:"met")}
-            unlocked=flag("gala");unlockIfReady()
+            art.wear(Outfit(saved: prefs.string(forKey: "outfit")))
         }
         let f=anchored(sizes[index],in:screen.visibleFrame)
         window=FloatingPanel(f)
         view=Portrait(frame:NSRect(origin:.zero,size:f.size))
         view.owner=self;view.autoresizingMask=[.width,.height]
         view.wantsLayer=true;view.layer?.addSublayer(art.canvas)
-        view.setAccessibilityLabel("茉莉雨，右键查看动作、专注和工作联动")
+        view.setAccessibilityLabel("茉莉雨，右键查看衣橱、动作和工作联动")
         art.layout(f.width)
         window.contentView=view;window.ignoresMouseEvents=true;window.orderFrontRegardless()
         NotificationCenter.default.addObserver(self,selector:#selector(reposition),name:NSApplication.didChangeScreenParametersNotification,object:nil)
@@ -235,7 +235,6 @@ final class Companion:NSObject, NSApplicationDelegate {
         if suspended {return}
         if now>=nextMinute {
             nextMinute=now+40
-            if !check {unlockIfReady()}
             quiet=NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         }
         poll(now)

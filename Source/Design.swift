@@ -44,7 +44,7 @@ enum Pose:Int, CaseIterable {
 }
 enum Spot:String,CaseIterable {case horn,head,chest,wing,tail,leg,intimate,body}
 enum Scene:String,CaseIterable {
-    case idle="守候", reading="翻阅魔法书", coding="敲键盘", casting="星轨魔法", success="完成庆祝", sleeping="小憩", sitting="坐在边缘", stretching="伸懒腰", grooming="整理长发", stern="抱臂", smile="微笑", wink="眨眼", carry="飞行", soften="害羞", tail="收尾", flap="振翼", listening="侧耳", gift="星礼", yawning="打哈欠", gala="星夜礼服"
+    case idle="守候", reading="翻阅魔法书", coding="敲键盘", casting="星轨魔法", success="完成庆祝", sleeping="小憩", sitting="坐在边缘", stretching="伸懒腰", grooming="整理长发", stern="抱臂", smile="微笑", wink="眨眼", carry="飞行", soften="害羞", tail="收尾", flap="振翼", listening="侧耳", gift="星礼", yawning="打哈欠", gala="捧星许愿"
     case tea="浅尝茉莉茶",flower="闻茉莉花",kitten="膝上抱猫",fan="星扇掩笑"
     case letter="写信",lyre="怀抱里拉琴",cushion="倚着星枕",oracle="水晶占星"
     var pose:Pose {
@@ -75,8 +75,8 @@ enum Scene:String,CaseIterable {
         }
     }
     static let fresh:[Scene] = [.tea,.flower,.kitten,.fan,.letter,.lyre,.cushion,.oracle]
-    static let restful:[Scene] = fresh + [.reading,.sitting,.grooming,.stern,.sleeping,.idle]
-    static let demo:[Scene] = fresh + [.idle,.reading,.coding,.casting,.success,.sitting,.stretching,.grooming,.stern,.flap,.carry,.yawning,.sleeping]
+    static let restful:[Scene] = fresh + [.reading,.sitting,.grooming,.stern,.sleeping,.idle,.gala]
+    static let demo:[Scene] = fresh + [.idle,.reading,.coding,.casting,.success,.sitting,.stretching,.grooming,.stern,.flap,.carry,.yawning,.sleeping,.smile,.wink,.soften,.tail,.listening,.gift,.gala]
 }
 
 // Analytic critically damped spring. Speeds are in field units per second.
@@ -104,31 +104,6 @@ final class Picture {
     func visible(_ x:CGFloat, _ y:CGFloat) -> Bool {
         guard x>=0 && y>=0 && x<1 && y<1 else {return false}
         return (bitmap.colorAt(x:Int(x*CGFloat(image.width)),y:Int(y*CGFloat(image.height)))?.alphaComponent ?? 0)>0.16
-    }
-}
-
-struct Drawings {
-    let body:[Picture],parts:[Picture]
-    init(){
-        func quadrants(_ name:String)->[Picture] {
-            let url=Bundle.main.url(forResource:name,withExtension:"png")!
-            let s=CGImageSourceCreateWithURL(url as CFURL,nil)!
-            let cg=CGImageSourceCreateImageAtIndex(s,0,nil)!
-            // Use individual row gutters to preserve the tips of the horns and raised hands.
-            let rectangles:[CGRect]
-            if name=="Gestures" {
-                rectangles=[CGRect(x:0,y:0,width:610,height:610),CGRect(x:610,y:0,width:609,height:610),
-                     CGRect(x:0,y:611,width:610,height:679),CGRect(x:610,y:611,width:609,height:679)]
-            } else if name=="Season" {
-                rectangles=[CGRect(x:0,y:0,width:627,height:616),CGRect(x:627,y:0,width:627,height:619),
-                            CGRect(x:0,y:616,width:627,height:638),CGRect(x:627,y:624,width:627,height:630)]
-            } else {
-                rectangles=(0..<4).map{CGRect(x:$0%2*627,y:$0/2*627,width:627,height:627)}
-            }
-            return rectangles.map{Picture(cg.cropping(to:$0)!)}
-        }
-        body=["Body","Activities","Gestures","Season","Jasmine","Ritual"].flatMap{quadrants($0)}
-        parts=quadrants("Parts")
     }
 }
 
