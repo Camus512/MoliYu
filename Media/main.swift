@@ -88,40 +88,46 @@ func contact() throws {
     try img.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent("茉莉雨待机图鉴.png"))
 }
 func wardrobe() throws {
-    let outfits = Outfit.allCases
-    let poses: [Scene] = [.kitten, .gala, .fan, .oracle, .lyre]
-    let w = 360 * outfits.count, h = 439
-    let g = context(w, h*2), skyImage = sky(w, h, outfits.count)
-    for y in [0,h] { g.draw(skyImage, in: CGRect(x:0,y:y,width:w,height:h)) }
-    rig.layout(367)
-    for (i,outfit) in outfits.enumerated() {
-        rig.wear(outfit)
-        for row in 0...1 {
-            let pose: Scene = row == 0 ? .idle : poses[i]
-            g.saveGState()
-            g.translateBy(x:0,y:Double((1-row)*h))
-            draw(g,Motion(scene:pose,t:1.2,elapsed:2.3,x:-0.33,y:0.25),
-                 row == 0 ? outfit.title : pose.rawValue, x:180+360*Double(i),y:55,side:367,label:23.5)
-            g.restoreGState()
+    let newPoses: [Outfit:Scene] = [.plum:.fan, .peach:.flower, .swan:.tea, .amber:.lyre]
+    func render(_ outfits: [Outfit], columns: Int, actions: Bool, filename: String) throws {
+        let rows = actions ? 2 : (outfits.count + columns - 1) / columns
+        let w = 360 * columns, h = 439
+        let g = context(w, h*rows), skyImage = sky(w, h, columns)
+        for y in 0..<rows { g.draw(skyImage, in: CGRect(x:0,y:y*h,width:w,height:h)) }
+        rig.layout(367)
+        for (i,outfit) in outfits.enumerated() {
+            rig.wear(outfit)
+            let scenes: [Scene] = actions ? [.idle, newPoses[outfit] ?? .gala] : [.idle]
+            for (j,pose) in scenes.enumerated() {
+                g.saveGState()
+                g.translateBy(x:0, y:CGFloat((rows - 1 - i/columns - j)*h))
+                draw(g,Motion(scene:pose,t:1.2,elapsed:2.3,x:-0.33,y:0.25),
+                     j == 0 ? outfit.title : pose.rawValue, x:180+360*Double(i%columns),y:55,side:367,label:23.5)
+                g.restoreGState()
+            }
         }
+        let img = NSBitmapImageRep(cgImage:g.makeImage()!)
+        try img.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(filename))
     }
-    let img = NSBitmapImageRep(cgImage:g.makeImage()!)
-    try img.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent("茉莉雨衣橱.png"))
+    try render(Outfit.allCases, columns:3, actions:false, filename:"茉莉雨衣橱.png")
+    try render(Outfit.collection, columns:Outfit.collection.count, actions:true, filename:"茉莉雨新装.png")
 }
 func movie(closet: Bool) throws {
     let w=720,h=820,fps:Int32=24
     let backdrop=sky(w,h,1)
     var cues: [(Outfit,Scene,String,Int)] = []
+    let featured = CommandLine.arguments.contains("--collection")
     if closet {
         for scene in [Scene.idle,.kitten,.casting] {
-            for outfit in Outfit.allCases {
+            for outfit in featured ? Outfit.collection : Outfit.allCases {
                 cues.append((outfit,scene,outfit.title + " · " + scene.rawValue,48))
             }
         }
     } else {
         cues = Scene.fresh.map{(.frost,$0,$0.rawValue,120)}
     }
-    let url=output.appendingPathComponent(closet ? "茉莉雨换装演示.mp4" : "茉莉雨待机演示.mp4")
+    let title = featured ? "茉莉雨新装演示.mp4" : "茉莉雨换装演示.mp4"
+    let url=output.appendingPathComponent(closet ? title : "茉莉雨待机演示.mp4")
     let file=try AVAssetWriter(outputURL:url,fileType:.mp4)
     let input=AVAssetWriterInput(mediaType:.video,outputSettings:[AVVideoCodecKey:AVVideoCodecType.h264,AVVideoWidthKey:w,AVVideoHeightKey:h,AVVideoCompressionPropertiesKey:[AVVideoAverageBitRateKey:4350000,AVVideoMaxKeyFrameIntervalKey:48]])
     let bridge=AVAssetWriterInputPixelBufferAdaptor(assetWriterInput:input,sourcePixelBufferAttributes:[kCVPixelBufferPixelFormatTypeKey as String:kCVPixelFormatType_32BGRA,kCVPixelBufferWidthKey as String:w,kCVPixelBufferHeightKey as String:h,kCVPixelBufferCGImageCompatibilityKey as String:true,kCVPixelBufferCGBitmapContextCompatibilityKey as String:true])
@@ -163,6 +169,6 @@ func movie(closet: Bool) throws {
 try contact()
 try wardrobe()
 if !CommandLine.arguments.contains("--still") {
-    if !CommandLine.arguments.contains("--wardrobe") { try movie(closet:false) }
+    if !CommandLine.arguments.contains("--wardrobe") && !CommandLine.arguments.contains("--collection") { try movie(closet:false) }
     try movie(closet:true)
 }

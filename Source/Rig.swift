@@ -30,11 +30,9 @@ final class Rig {
             for n in locks {n.select(atlas.parts[2])}
             jewel.select(atlas.parts[3])
             for glance in glances { head.addSublayer(glance) }
-            // The halo shifts the closed-eye drawing horizontally on the star sheet.
-            // Use its right eyelid for the single-eye wink as well.
+            // Where the wink drawing has both eyes open, animate one eyelid
+            // from the matching blink frame, registered to that costume.
             eyelid.bounds = CGRect(x: 0, y: 0, width: 27, height: 20)
-            eyelid.position = at(329, 95)
-            eyelid.contentsRect = CGRect(x: 292/field, y: 1-105/field, width: 27/field, height: 20/field)
             eyelid.cornerRadius = 9
             eyelid.masksToBounds = true
             head.addSublayer(eyelid)
@@ -45,7 +43,11 @@ final class Rig {
     }
     private func setEyes() {
         irisRects = atlas.outfit.eyes
-        eyelid.contents = atlas.outfit == .star ? atlas.body[Pose.blink.rawValue].image : nil
+        let eye = irisRects[1]
+        eyelid.contents = atlas.outfit.needsLid ? atlas.body[Pose.blink.rawValue].image : nil
+        eyelid.position = at(eye.midX - 1, eye.midY)
+        eyelid.contentsRect = CGRect(x: (eye.midX - 14 - atlas.outfit.closedShift)/field,
+                                    y: 1 - (eye.midY + 10)/field, width: 27/field, height: 20/field)
         for (glance, r) in zip(glances, irisRects) {
             glance.bounds = CGRect(origin: .zero, size: r.size)
             glance.contents = atlas.body[0].image
@@ -83,7 +85,8 @@ final class Rig {
     private func split(_ classic:Bool){
         if oldClassic==classic{return}
         oldClassic=classic
-        head.isHidden = !classic;jewel.isHidden = !classic
+        head.isHidden = !classic
+        jewel.isHidden = !classic || Outfit.collection.contains(atlas.outfit)
         for l in locks {l.isHidden = !classic}
         if !classic {body.mask=nil;return}
         head.position(316,116,field,field,pivot:P(x:316/field,y:116/field))
@@ -92,7 +95,7 @@ final class Rig {
             mask.startPoint=P(x:0.5,y:1);mask.endPoint=P(x:0.5,y:0)
             let a=NSColor.black.cgColor,b=NSColor.clear.cgColor
             mask.colors=upper ? [a,b]:[b,a]
-            if atlas.outfit == .star {
+            if atlas.outfit == .star || irisRects[0].midY > 94 {
                 mask.locations = upper ? [0.203,0.234] : [0.176,0.20]
             } else {
                 mask.locations = upper ? [0.183,0.221] : [0.155,0.179]
@@ -122,8 +125,8 @@ final class Rig {
                 let tip:CGFloat = scene == .listening ? -0.087 : scene == .smile ? 0.064:0
                 let x=m.x,y=m.y
                 head.select(pic)
-                eyelid.isHidden = atlas.outfit != .star || pose != .wink
-                let offset = atlas.outfit == .star && (pose == .smile || pose == .blink) ? CGFloat(24) : 0
+                eyelid.isHidden = !atlas.outfit.needsLid || pose != .wink
+                let offset = (pose == .smile || pose == .blink) ? atlas.outfit.closedShift : 0
                 head.position=at(316+x*3+offset,116-1.24*breathe-y*1.55)
                 head.rotate(-0.037*x-0.016*sin(1.15*t)+tip-m.drag*0.038,0.13*x,-0.099*y)
                 for (n,r) in zip(glances,irisRects) {
@@ -152,9 +155,12 @@ final class Rig {
             let flick=breath+tailJerk-0.125*m.drag
             let retreat:CGFloat=scene == .tail ? min(1,age*5)*0.37:0
             let lounge=pose == .cushion || pose == .kitten
-            tail.position(lounge ? 380:356,lounge ? 317:sitting ? 347:305,lounge ? 284:sitting ? 257:275,sitting ? 253:285,pivot:P(x:0.12,y:0.211))
+            let anchor: CGFloat = lounge ? 380 : atlas.outfit.shortHem ? (sitting ? 339 : 324) : 356
+            tail.position(anchor,lounge ? 317:sitting ? 347:305,lounge ? 284:sitting ? 257:275,sitting ? 253:285,pivot:P(x:0.12,y:0.211))
             tail.rotate(-0.23+flick,0.29+m.drag*0.154+retreat)
-            curl.isHidden=sitting
+            // Long skirts hide the join to the extra curl on the left.
+            // With bare legs the full tail on the right already shows its tip.
+            curl.isHidden = sitting || atlas.outfit.shortHem
             curl.position(228,520,216,118,pivot:P(x:0.965,y:0.48))
             curl.rotate(-0.17+0.122*sin(t*1.56-1.5)+0.13*m.drag-0.61*tailJerk)
             let phase = sin(t*1.85-0.55)
@@ -183,7 +189,7 @@ final class Rig {
             if pose.classic && y<100 {return nil}
             if abs(x-c.x)<62 && y<c.y-36 && (pose != .stretch || y>42){return .horn}
             if abs(x-c.x)<68 && abs(y-c.y)<52{return .head}
-            return pose.zone(x,y)
+            return pose.zone(x,y,outfit:atlas.outfit)
         }
         if tail.hit(p,from:canvas){return .tail}
         if !curl.isHidden {

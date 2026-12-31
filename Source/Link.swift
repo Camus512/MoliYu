@@ -56,7 +56,7 @@ final class LocalLink {
             timeoutJob.cancel();try? input.fileHandleForWriting.close()
             cancel();try? output.fileHandleForReading.close()
         }
-        _=try request(1,"initialize",["clientInfo":["name":"MoliYu","title":"MoliYu","version":"6.0.0"],
+        _=try request(1,"initialize",["clientInfo":["name":"MoliYu","title":"MoliYu","version":"6.1.0"],
                                       "capabilities":["experimentalApi":experimental]])
         try send(["method":"initialized","params":Packet()])
         return try action(self)

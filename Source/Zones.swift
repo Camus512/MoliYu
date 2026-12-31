@@ -65,8 +65,16 @@ extension Pose {
         .cushion:Anatomy(341,265,338,361,332,356,302,338,161,532,P(x:289,y:544)),
         .oracle:Anatomy(328,161,318,279,303,317,319,422,322,555)
     ]
-    func zone(_ x:CGFloat,_ y:CGFloat)->Spot {
-        let map=Self.marks[classic ? .stand:self]!
+    // The short hems reveal a second ankle and a closer, crossed stance.
+    private static let crossed = Anatomy(300,178,307,289,296,336,312,424,302,569,P(x:335,y:548))
+    func zone(_ x:CGFloat,_ y:CGFloat, outfit: Outfit)->Spot {
+        let base: Pose = classic ? .stand : self
+        let map: Anatomy
+        switch base {
+        case .stand, .tea, .flower, .fan, .letter, .lyre, .gala, .oracle, .yawn, .wave:
+            map = outfit.shortHem ? Self.crossed : Self.marks[base]!
+        default: map = Self.marks[base]!
+        }
         return map.region(P(x:x,y:y))
     }
 }

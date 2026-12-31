@@ -1,7 +1,22 @@
 import AppKit
 
 enum Outfit: String, CaseIterable {
-    case frost, star, rose, pearl, moth
+    case frost, star, rose, pearl, moth, plum, peach, swan, amber
+
+    static let collection: [Outfit] = [.plum, .peach, .swan, .amber]
+
+    var shortHem: Bool { self == .plum || self == .peach || self == .swan }
+
+    // Measured offset between the left and right expression columns.
+    var closedShift: CGFloat {
+        switch self {
+        case .star: return 24
+        case .swan: return 31
+        default: return 0
+        }
+    }
+
+    var needsLid: Bool { self == .star || self == .plum || self == .swan }
 
     init(saved: String?) {
         self = saved.flatMap(Outfit.init(rawValue:)) ?? .frost
@@ -14,6 +29,10 @@ enum Outfit: String, CaseIterable {
         case .rose: return "绯月蔷薇"
         case .pearl: return "碧海珠汐"
         case .moth: return "夜蝶幻纱"
+        case .plum: return "墨梅绮夜"
+        case .peach: return "桃雾绸梦"
+        case .swan: return "蓝缎侍宴"
+        case .amber: return "琥珀铃舞"
         }
     }
 
@@ -45,6 +64,10 @@ enum Outfit: String, CaseIterable {
         case .pearl: centers = [(293, 90), (320, 83)]
         case .moth:  centers = [(296, 88), (324, 83)]
         case .star:  centers = [(302, 101), (330, 95)]
+        case .plum:  centers = [(298, 89), (327, 83)]
+        case .peach: centers = [(303, 94), (332, 89)]
+        case .swan:  centers = [(307, 96), (336, 91)]
+        case .amber: centers = [(298, 96), (327, 90)]
         }
         return centers.map { CGRect(x: $0.0 - 8, y: $0.1 - 5, width: 16, height: 11) }
     }
@@ -94,6 +117,14 @@ struct Drawings {
         switch name {
         case "Gestures": cuts = [[0,610,h], [0,610,h]]
         case "Season": cuts = [[0,616,h], [0,620,h]]
+        case "Plum2": cuts = [[0,418,834,h], [0,416,833,h], [0,415,832,h]]
+        case "Plum3": cuts = [[0,415,852,h], [0,415,835,h], [0,414,835,h]]
+        case "Peach2": cuts = [[0,418,836,h], [0,412,836,h], [0,414,830,h]]
+        case "Peach3": cuts = [[0,418,836,h], [0,418,833,h], [0,415,832,h]]
+        case "Swan2": cuts = [[0,418,836,h], [0,414,833,h], [0,416,836,h]]
+        case "Swan3": cuts = [[0,414,836,h], [0,418,832,h], [0,415,832,h]]
+        case "Amber2": cuts = [[0,418,828,h], [0,412,827,h], [0,418,836,h]]
+        case "Amber3": cuts = [[0,418,836,h], [0,418,831,h], [0,418,831,h]]
         case "Star2": cuts = [[0,418,820,h], [0,397,813,h], [0,397,814,h]]
         case "Star3": cuts = [[0,418,836,h], [0,418,831,h], [0,418,831,h]]
         case "Rose2": cuts = [[0,418,836,h], [0,412,832,h], [0,412,829,h]]

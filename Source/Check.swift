@@ -138,6 +138,8 @@ extension Companion {
     }
     func wardrobeTests(side: CGFloat) {
         precondition(Outfit(saved: nil) == .frost && Outfit(saved: "missing") == .frost)
+        precondition(Outfit.collection.count == 4 && Set(Outfit.collection).isSubset(of: Set(Outfit.allCases)))
+        precondition(Set(Outfit.allCases.map { $0.title }).count == Outfit.allCases.count)
         // Switch during a held idle animation, including the final return to the original.
         enterIdle(.kitten)
         let since = hold.since, next = hold.next
@@ -161,6 +163,16 @@ extension Companion {
             for mode in Scene.allCases {
                 art.render(Motion(scene: mode, t: 1.6, elapsed: 0.8))
                 precondition(art.pose == mode.pose && art.atlas.outfit == outfit)
+                precondition(art.curl.isHidden == (art.pose.sitting || outfit.shortHem))
+                if art.pose.classic {
+                    precondition(art.body.picture === art.atlas.body[Pose.stand.rawValue])
+                }
+                if outfit.shortHem && mode == .idle {
+                    let shin = art.body.convert(at(308, 466), to: art.canvas)
+                    let gap = art.body.convert(at(155, 584), to: art.canvas)
+                    precondition(art.part(at: shin) == .leg)
+                    precondition(art.part(at: gap) == nil)
+                }
                 poses.insert(art.pose)
                 let layer = art.pose.classic ? art.head : art.body
                 precondition(layer.picture === art.atlas.body[art.pose.rawValue])
