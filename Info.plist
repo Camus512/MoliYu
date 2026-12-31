@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.moliyu.desktop</string>
+    <key>CFBundleName</key><string>茉莉雨</string>
+    <key>CFBundleDisplayName</key><string>茉莉雨</string>
+    <key>CFBundleExecutable</key><string>Jasmine</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleShortVersionString</key><string>5.1.0</string>
+    <key>CFBundleIconFile</key><string>Dragon.icns</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>CFBundleDevelopmentRegion</key><string>zh-Hans</string>
+    <key>NSHumanReadableCopyright</key><string>茉莉雨 · 2026</string>
+</dict>
+</plist>
