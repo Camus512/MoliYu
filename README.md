@@ -1,43 +1,69 @@
-# 茉莉雨 · MoliYu
+# MoliYu
 
-一位住在 Mac 桌面右下角的白龙。点一下她的头、龙角、翅膀或尾巴，会有不同的回应。她待机时会抱猫、品茶或写信，选定的姿势一直保持到你和她互动。
+**English** · [简体中文](README.zh-CN.md)　|　[Download for Apple silicon](https://github.com/Camus512/MoliYu/releases/latest) · [Build from source](#build-from-source)
 
-![墨梅绮夜、桃雾绸梦、蓝缎侍宴与琥珀铃舞](Docs/collection.png)
+MoliYu (茉莉雨) is a white dragon who lives in the corner of your Mac desktop. Tap her wing and she’ll flap it. Leave her to her tea and she’ll stay there, steam curling from the cup, until you come back.
 
-[查看九套服装](Docs/wardrobe.png) · [查看新装绘制提示词](Artwork/Collection.txt)
+![MoliYu in Moon Frost, holding a cat in Starry Night, drinking tea in Crimson Rose and playing the lyre in Amber Dancer](Docs/moliyu.png)
 
-右键点茉莉雨，打开 **衣橱**。选中缩略图即可换装，重启后保留选择。九套衣服共用全部 28 种动作与 8 个触摸区域。右键打开 **动作预览** 可以逐个体验。试试先让她「膝上抱猫」，再换一套礼服，猫和待机时间都会保留。
+[All nine outfits](Docs/wardrobe-en.png) · [Idle poses](Docs/poses-en.png) · [Four outfits in action](Docs/collection-en.png)
 
-[下载 Mac 版](https://github.com/Camus512/MoliYu/releases/latest) · [操作说明](茉莉雨使用说明.md)
+## Get started
 
-## 从静音开始
+1. On an **Apple silicon Mac running macOS 14 or later**, download the app ZIP from [Releases](https://github.com/Camus512/MoliYu/releases/latest).
+2. Quit any older copy, unzip the archive and open **MoliYu.app**. Look in the bottom-right corner of your desktop.
+3. **Right-click** MoliYu to open her menu. Try **Idle Poses → Cuddle a Cat**, then pick a new dress under **Wardrobe**. The cat stays asleep and the idle timer keeps running.
 
-首次启动默认为 **0%（静音）**。触摸、待机和菜单试听都只显示动作与文字气泡。想听声音时，右键选 **语音与台词 → 语音音量**。选回 0% 会立即停止播放，重启后仍保持静音。应用内音量独立于 macOS 系统音量。
+The download is ad hoc signed and has not been notarized by Apple. If macOS blocks it, you can review the code and [build it locally](#build-from-source).
 
-- **移动与穿透**　拖动角色可调整位置。按住 ⌥ Option 可以点击她身后的窗口。
-- **待机**　默认等待 30 秒，右键可直接指定姿势或改变等待时间。主动发言的频率可以单独调整。
-- **聊天**　右键选择「和茉莉雨聊天…」。按下发送后使用本机已登录的 Codex，计入账号用量。关闭小窗会清空应用内的临时对话。
-- **本地互动**　触摸、待机、提醒和 156 条可选中文录音都可离线使用。双击衣裙可打开 ChatGPT。
+## Controls
 
-## 安装
+| To do this | Try this |
+| --- | --- |
+| Get a reaction | Click her horns, hair, wings or tail. All nine outfits support the same eight touch zones and 28 actions. |
+| Move her | Drag her anywhere, choose **Perch on Front Window**, or use **Return to Bottom Right**. |
+| Reach the window behind her | Hold **⌥ Option** to click through her. Transparent areas always pass clicks through. |
+| Pick a pose | Choose one of 15 **Idle Poses** or wait 30 seconds for her to choose. She holds the pose until you interact or select another mode. |
+| See every action | Open **Preview Actions** for a single animation or choose **Play All Actions**. |
+| Take a break | **Focus & Reminders** offers 15, 25 and 50-minute timers, plus optional water and stretch reminders. |
+| Open ChatGPT | Double-click her dress. To chat in a small panel instead, choose **Chat with MoliYu…**. |
 
-适用于 Apple 芯片 Mac，部署目标为 macOS 14.0，实机测试环境为 macOS 26.6。解压 Releases 中的应用包后，打开「茉莉雨」。应用采用本地签名，未经 Apple 公证。下载后如遇系统拦截，可审阅源码后在本机编译。
+### Language and sound
 
-## 从源码构建
+Right-click and select **Language / 语言 → English** or **简体中文**. On first launch, MoliYu uses Simplified Chinese for Chinese and Cantonese system preferences and English otherwise. She remembers your choice. Switching languages keeps her outfit, pose, idle time and volume.
 
-安装 Apple 命令行开发工具后，在仓库根目录运行以下命令。无需第三方 Swift 依赖。
+Each language has **168 lines** for touch and idle interactions. Her idle remarks gradually grow more affectionate. You can adjust their frequency or turn them off under **Voice & Dialogue**.
+
+Sound starts at **0% (Muted)**. The optional 156 recordings are **in Mandarin**, with bubbles in your selected language. The 12 extra lines for long idle sessions are text only. **Voice & Dialogue → Voice Volume** controls playback independently of your Mac’s volume.
+
+## Offline use and Codex
+
+Touch responses, outfits, animations, timers and recorded audio work offline without an account or API key. MoliYu stores settings, interaction points and any linked thread ID on your Mac.
+
+| Feature | What it uses |
+| --- | --- |
+| **Follow Local Codex Tasks** | Enabled by default. Reads task IDs, status, tool types and timing from local Codex history. Message bodies and command text stay out of this query. |
+| **Check Every 15 Minutes While Working** | Enabled by default. While Codex is busy, MoliYu can check your remaining quota online through the Codex app server. You can turn off either option in the **Codex** menu. |
+| **Chat with MoliYu…** | Requires a signed-in installation of ChatGPT with the bundled Codex CLI in `/Applications/ChatGPT.app`. Sending a message uses your Codex quota. Each request includes your message (up to 800 characters) and up to three previous exchanges. Closing the panel clears its in-memory history. |
+
+Before sending your message, MoliYu requests a tool-free chat and checks that the server confirms a temporary session with isolated tools and no attached environments. The desktop interactions keep working if Codex is unavailable.
+
+## Build from source
+
+Install Apple’s Command Line Tools for Xcode, then run these commands from the repository root. There are no third-party Swift dependencies.
 
 ```sh
 ./Build.command
-"dist/茉莉雨.app/Contents/MacOS/Jasmine" --self-test
-open "dist/茉莉雨.app"
+dist/MoliYu.app/Contents/MacOS/Jasmine --self-test
+open dist/MoliYu.app
 ```
 
-自测使用独立偏好、模拟时间和虚拟点击，校验换装前后的动作、音量档位、触摸分区、待机保持、任务状态和本地音频。它以零音量检查播放器，不会提交模型请求。锁屏时会跳过前台窗口编号检查。运行 `./Render.command` 可在新的 preview 目录生成衣橱与待机图鉴、无声动作片。运行 `./Render.command preview-new --collection` 可以单独生成四套新装的演示和图鉴。
+The self-test runs in a graphical macOS session with separate preferences. It checks both languages, menu actions, outfit changes, touch zones, idle timing, playback at zero volume and simulated Codex states. It sends no model requests.
 
-## 数据与项目结构
+To regenerate the English preview images, run `./Render.command preview --en --still`. Omit `--still` to include silent demo videos. Omit `--en` for Chinese captions.
 
-- **Source** 包含原生 AppKit 悬浮窗、Core Animation 动画、触摸命中和音频播放代码。偏好、互动积分和可选的线程绑定信息保存在本机。
-- **Dialogue 与 Voices** 按分组与序号匹配文字和本地录音。最后一档的 12 句独白只显示文字。录音由 Sound 使用原创中文声线制作。
-- **Artwork 与 Media** 包含美术素材、生成提示词与预览渲染代码。角色基于用户提供的美术参考，使用 ImageGen 分层绘制。
-- **Codex 联动** 只读取本机任务和对话标识、工具类型、状态与时间。工作时默认最多每 15 分钟通过 [Codex App Server](https://learn.chatgpt.com/docs/app-server) 联网查询一次额度。任务联动和自动查询可分别关闭。临时聊天要求服务端确认工具隔离及空环境。相关接口不可用时，本地互动仍能运行。
+## Project files
+
+- [Source](Source) contains the Swift, AppKit and Core Animation code.
+- [Dialogue](Dialogue) pairs English and Chinese lines by category and index. [Voices](Voices) contains the matching Mandarin recordings created with Sound.
+- [Artwork](Artwork) contains the layered character art and prompts. The artwork was created with ImageGen from a supplied character reference. [Media](Media) renders the previews from the same animation code used by the app.

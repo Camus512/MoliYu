@@ -24,15 +24,15 @@ enum Outfit: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .frost: return "月白流霜"
-        case .star: return "星夜礼服"
-        case .rose: return "绯月蔷薇"
-        case .pearl: return "碧海珠汐"
-        case .moth: return "夜蝶幻纱"
-        case .plum: return "墨梅绮夜"
-        case .peach: return "桃雾绸梦"
-        case .swan: return "蓝缎侍宴"
-        case .amber: return "琥珀铃舞"
+        case .frost: return L("月白流霜", "Moon Frost")
+        case .star: return L("星夜礼服", "Starry Night")
+        case .rose: return L("绯月蔷薇", "Crimson Rose")
+        case .pearl: return L("碧海珠汐", "Ocean Pearl")
+        case .moth: return L("夜蝶幻纱", "Night Butterfly")
+        case .plum: return L("墨梅绮夜", "Midnight Plum")
+        case .peach: return L("桃雾绸梦", "Peach Satin")
+        case .swan: return L("蓝缎侍宴", "Blue Satin")
+        case .amber: return L("琥珀铃舞", "Amber Dancer")
         }
     }
 

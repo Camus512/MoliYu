@@ -3,6 +3,71 @@ import QuartzCore
 
 // Only runs with --self-test. No preferences, keyboard events or chat messages are written.
 extension Companion {
+    func checkLanguages() {
+        precondition(AppLanguage.resolve(saved:nil, preferred:["zh-Hans-HK"]) == .chinese)
+        precondition(AppLanguage.resolve(saved:nil, preferred:["zh_TW"]) == .chinese)
+        precondition(AppLanguage.resolve(saved:nil, preferred:["yue-Hant-HK"]) == .chinese)
+        precondition(AppLanguage.resolve(saved:nil, preferred:["en-US", "zh"]) == .english)
+        precondition(AppLanguage.resolve(saved:"zh-Hans", preferred:["en"]) == .chinese)
+        precondition(AppLanguage.resolve(saved:"en", preferred:["zh"]) == .english)
+        precondition(AppLanguage.resolve(saved:"bad", preferred:["fr"]) == .english)
+        let chinese = script.text
+        enterIdle(.kitten)
+        let start = hold.since, next = hold.next, outfit = art.atlas.outfit
+        func select(_ language: AppLanguage) {
+            let menu = actions().item(withTitle:"Language / 语言")!.submenu!
+            precondition(menu.items.filter { $0.state == .on }.map { $0.title } == [AppLanguage.current.name])
+            performChoice(menu.item(withTitle:language.name)!)
+            precondition(AppLanguage.current == language && !speaker.busy && volume.percent == 0)
+            precondition(art.atlas.outfit == outfit && hold.pose == .kitten && hold.since == start && hold.next == next)
+        }
+        select(.english)
+        let menu = actions()
+        func hasHan(_ s: String) -> Bool {
+            s.unicodeScalars.contains { (0x3400...0x9fff).contains($0.value) }
+        }
+        func verify(_ m: NSMenu) {
+            for item in m.items where item.title != "Language / 语言" {
+                precondition(!hasHan(item.title), "Untranslated menu item \(item.title)")
+                if let child = item.submenu { verify(child) }
+            }
+        }
+        verify(menu)
+        precondition(menu.item(withTitle:"Idle · Cuddle a Cat") != nil)
+        precondition(menu.item(withTitle:"Wardrobe · " + outfit.title) != nil)
+        let previews = menu.item(withTitle:"Preview Actions")!.submenu!
+        precondition(previews.items.filter { !$0.isSeparatorItem }.map { $0.title } == Scene.demo.map { $0.title })
+        precondition(Set(Scene.demo.map { $0.title }).count == 28)
+        let sound = menu.item(withTitle:"Voice & Dialogue")!.submenu!
+        let levels = sound.item(withTitle:"Voice Volume")!.submenu!
+        precondition(levels.item(withTitle:"0% (Muted)")?.state == .on)
+        let english = script.text
+        let lines = english.values.flatMap { $0 }
+        precondition(english.mapValues { $0.count } == chinese.mapValues { $0.count })
+        precondition(Set(lines).count == 168 && lines.allSatisfy { !$0.isEmpty && !hasHan($0) })
+        var wrapped = 0
+        for (key, rows) in english {
+            let round = rows.map { _ in script.draw(key) }
+            precondition(Set(round) == Set(rows))
+            for (i, line) in rows.enumerated() {
+                let url = speaker.playback(line, level:0)?.url
+                let expected = key == "longing" ? nil : key + String(format:"-%02d.wav", i + 1)
+                precondition(url?.lastPathComponent == expected)
+                let box = balloon.measure("Alexandria, " + line, available:320)
+                precondition(box.width <= 320 && box.height >= 30 && box.height < 110)
+                if box.height > 44 { wrapped += 1 }
+            }
+        }
+        precondition(wrapped > 0)
+        precondition(LocalLink.instructions(for:.english).1.contains("defaulting to English"))
+        let sample = LocalLink.prompt("today", history:[("dropped","0"),("first","1"),("second","2"),("third","3")], language:.english)
+        precondition(!sample.contains("dropped") && sample.contains("MoliYu: 3") && sample.hasSuffix("today"))
+        precondition(LocalLink.prompt("plain",history:[],language:.english) == "plain")
+        select(.chinese)
+        precondition(script.text == chinese)
+        cancelExtra()
+        print("PASS language selection, live switching, menus, 168 English lines, 156 voice mappings, \(wrapped) wrapped bubbles, chat context")
+    }
     func checkWork(){
         func task(_ id:String,_ start:Double,_ kind:String="",_ when:Double=0,_ state:String="inProgress",_ end:Double=0)->WorkItem {
             WorkItem(id:id,state:state,start:start,end:end,lastAction:kind,lastActionTime:when)
@@ -291,7 +356,7 @@ extension Companion {
         print("PASS 0% default, mute cancels playback, restores 30%, bubbles remain enabled")
         let menu=m.item(withTitle:"动作预览")!.submenu!
         precondition(Set(Scene.demo) == Set(Scene.allCases))
-        precondition(menu.items.filter { !$0.isSeparatorItem }.map { $0.title } == Scene.demo.map { $0.rawValue })
+        precondition(menu.items.filter { !$0.isSeparatorItem }.map { $0.title } == Scene.demo.map { $0.title })
         performChoice(menu.items.last!);precondition(timed?.scene == .gala)
         let expires = timed?.end
         changeOutfit(.rose)
@@ -311,8 +376,13 @@ extension Companion {
         showChat()
         precondition(chatting && choose(age,0).0 == .listening)
         precondition(area.contains(chat!.frame) && !chat!.frame.intersects(window.frame))
+        changeLanguage(.english)
+        precondition(chatting && chat!.contentView!.subviews.contains { ($0 as? NSTextField)?.placeholderString == "Say something to MoliYu…" })
+        changeLanguage(.chinese)
+        precondition(chatting && chat!.contentView!.subviews.contains { ($0 as? NSTextField)?.placeholderString == "跟茉莉雨说句话…" })
         chat?.shut();precondition(!chatting)
         print("PASS chat placement, dismissal and isolated thread gate")
+        checkLanguages()
         NSApp.terminate(nil)
     }
 }

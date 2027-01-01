@@ -76,7 +76,7 @@ final class Companion:NSObject, NSApplicationDelegate {
         view=Portrait(frame:NSRect(origin:.zero,size:f.size))
         view.owner=self;view.autoresizingMask=[.width,.height]
         view.wantsLayer=true;view.layer?.addSublayer(art.canvas)
-        view.setAccessibilityLabel("茉莉雨，右键查看衣橱、动作和工作联动")
+        updateAccessibilityLabel()
         art.layout(f.width)
         window.contentView=view;window.ignoresMouseEvents=true;window.orderFrontRegardless()
         NotificationCenter.default.addObserver(self,selector:#selector(reposition),name:NSApplication.didChangeScreenParametersNotification,object:nil)
@@ -93,7 +93,7 @@ final class Companion:NSObject, NSApplicationDelegate {
             tick()
             if !flag("welcomed") && !suspended {
                 remember(true,"welcomed")
-                say("叫我茉莉雨。想听我说话？碰一下试试。",seconds:5)
+                say(L("叫我茉莉雨。想听我说话？碰一下试试。", "Call me MoliYu. Go on, give my wing a tap."),seconds:5)
             }
         }
         let timer=Timer(timeInterval:1.0/30,repeats:true){[weak self] _ in self?.tick()}
@@ -135,7 +135,7 @@ final class Companion:NSObject, NSApplicationDelegate {
             front=l.id;docked=false;frame(f)
         } else {
             home();seatFallback=true
-            say("窗口上方没留座位，我先坐在这里。")
+            say(L("窗口上方没留座位，我先坐在这里。", "No room above that window. I’ll sit here for now."))
         }
     }
     func followWindow(){
@@ -173,7 +173,7 @@ final class Companion:NSObject, NSApplicationDelegate {
             DispatchQueue.main.async{
                 self.asking=false;guard token==self.quotaTicket else{return}
                 self.limits=response;self.quotaFailed=response==nil
-                if let a=response,a.low && !self.resting && self.hold.pose==nil {self.say("额度余量不多了，我会安静些。")}
+                if let a=response,a.low && !self.resting && self.hold.pose==nil {self.say(L("额度余量不多了，我会安静些。", "Your Codex quota is running low. I’ll keep quiet."))}
             }
         }
     }
@@ -186,7 +186,7 @@ final class Companion:NSObject, NSApplicationDelegate {
         if let start=reel {
             let i=Int((t-start)/3.4)
             if Scene.demo.indices.contains(i) {
-                let item=Scene.demo[i];return (item,"演示 · "+item.rawValue)
+                let item=Scene.demo[i];return (item,L("演示 · ", "Preview · ")+item.title)
             }
             reel=nil;activeAt=t
         }
@@ -196,7 +196,7 @@ final class Companion:NSObject, NSApplicationDelegate {
         }
         if resting {return (.sleeping,"")}
         if chatting {return (chat?.waiting==true ? .reading:.listening,"")}
-        let focus=habit.end>0 ? "专注  "+habit.clock(wall):""
+        let focus=habit.end>0 ? L("专注  ", "Focus  ")+habit.clock(wall):""
         let job=auto && flag("status") && tracker.mood != nil ? "Codex · "+tracker.label:""
         let label=[focus,job].filter{!$0.isEmpty}.joined(separator:"   /   ")
         if front != nil || seatFallback {return (.sitting,label)}

@@ -63,7 +63,24 @@ struct WorkTracker {
     var active:Set<String>=[]
     var current:String?
     var mood:Scene?
-    var label="连接中"
+    private enum Status {
+        case connecting, offline, running, done, failed, stopped, idle
+    }
+    private var status = Status.connecting
+    var label: String {
+        switch status {
+        case .connecting: return L("连接中", "Connecting")
+        case .offline: return L("暂时无法连接", "Unavailable")
+        case .running:
+            let action = mood == .coding ? L("执行工具", "Using tools") :
+                mood == .casting ? L("持续工作", "Working") : L("处理中", "Thinking")
+            return action + (activeCount > 1 ? " · \(activeCount)" : "")
+        case .done: return L("已完成", "Done")
+        case .failed: return L("未完成", "Failed")
+        case .stopped: return L("已中断", "Interrupted")
+        case .idle: return L("待机", "Idle")
+        }
+    }
     var problem=false
     var changingSince=0.0
     var goodTime=0.0
@@ -76,7 +93,7 @@ struct WorkTracker {
         guard let items else {
             problem=true
             if now-goodTime>7 {
-                label="暂时无法连接"; mood=nil;active=[];current=nil;initialized=false
+                status = .offline; mood=nil;active=[];current=nil;initialized=false
             }
             return nil
         }
@@ -97,8 +114,7 @@ struct WorkTracker {
             if old != current || mood==nil || (mood != scene && now-changingSince>3.6) {
                 mood=scene;changingSince=now
             }
-            label=mood == .coding ? "执行工具" : mood == .casting ? "持续工作" : "处理中"
-            if ongoing.count>1 {label += " · \(ongoing.count)"}
+            status = .running
             return nil
         }
         current=nil
@@ -108,14 +124,14 @@ struct WorkTracker {
             terminalUntil=now+5.4
             switch latest.state {
             case "completed":
-                mood = .success;label="已完成";return "这回合完成了，来看看结果。"
+                mood = .success;status = .done;return L("这回合完成了，来看看结果。", "Codex is done. Come see the result.")
             case "failed":
-                mood = .stern;label="未完成";return "这回合出了点问题，去看一下吧。"
+                mood = .stern;status = .failed;return L("这回合出了点问题，去看一下吧。", "Something went wrong. Take a look at Codex.")
             default:
-                mood=nil;label="已中断";return nil
+                mood=nil;status = .stopped;return nil
             }
         }
-        if now>=terminalUntil {mood=nil;label="待机"}
+        if now>=terminalUntil {mood=nil;status = .idle}
         return nil
     }
 }
@@ -127,7 +143,7 @@ struct Allowance {
     let expiry:TimeInterval
     func fresh(_ t:TimeInterval)->Bool {t<expiry && t-captured<1800}
     var low:Bool {min(recent,weekly ?? 100)<=10}
-    var text:String { "短期剩余 \(recent)%" + (weekly.map{" · 周剩余 \($0)%"} ?? "") }
+    var text:String { L("短期剩余 \(recent)%", "Short-term quota left \(recent)%") + (weekly.map{L(" · 周剩余 \($0)%", " · Weekly quota left \($0)%")} ?? "") }
     static func parse(_ r:[String:Any],at now:Double)->Allowance? {
         let byID=r["rateLimitsByLimitId"] as? [String:Any]
         guard let rate=(byID?["codex"] ?? r["rateLimits"]) as? [String:Any], let one=rate["primary"] as? [String:Any] else{return nil}

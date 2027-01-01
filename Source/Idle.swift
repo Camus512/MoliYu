@@ -3,7 +3,7 @@ import Foundation
 enum Feeling:Int, CaseIterable {
     case calm,curious,pout,cling,soft,longing
     static let boundaries:[Double]=[0,300,900,1800,2700,3601]
-    var title:String { ["矜持","试探","闹别扭","想黏人","撒娇","春心萌动"][rawValue] }
+    var title:String { [L("矜持", "Reserved"),L("试探", "Curious"),L("闹别扭", "Pouting"),L("想黏人", "Clingy"),L("撒娇", "Affectionate"),L("春心萌动", "Lovestruck")][rawValue] }
     var key:String { ["calm","curious","pout","cling","soft","longing"][rawValue] }
     static func at(_ elapsed:Double)->Feeling{
         let i=boundaries.lastIndex{$0<=elapsed} ?? 0
@@ -66,7 +66,7 @@ struct ScriptBook {
     private var order=[String:[Int]]()
     private var last=[String:Int]()
     init(){
-        let path=Bundle.main.url(forResource:"台词",withExtension:"json")!
+        let path=Bundle.main.url(forResource:AppLanguage.current.script,withExtension:"json")!
         text=try! JSONDecoder().decode([String:[String]].self,from:Data(contentsOf:path))
     }
     // Keep the most affectionate existing takes for later in a long idle.
@@ -75,7 +75,7 @@ struct ScriptBook {
         return pick(late ? "late-soft":"early-soft",allowed.map{text["soft"]![$0]})
     }
     mutating func draw(_ key:String,index:Int?=nil)->String{
-        guard let a=text[key],!a.isEmpty else{return "嗯？我在。"}
+        guard let a=text[key],!a.isEmpty else{return L("嗯？我在。","Hmm? I’m here.")}
         if let i=index,a.indices.contains(i){return a[i]}
         return pick(key,a)
     }

@@ -4,6 +4,7 @@ import CoreText
 import QuartzCore
 
 let app=NSApplication.shared
+AppLanguage.current = CommandLine.arguments.contains("--en") ? .english : .chinese
 let rig=Rig()
 let space=CGColorSpace(name:CGColorSpace.sRGB)!
 let output=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
@@ -57,9 +58,16 @@ func sky(_ width:Int,_ height:Int,_ cells:Int)->CGImage{
     return g.makeImage()!
 }
 func caption(_ text:String,_ g:CGContext,_ x:CGFloat,_ y:CGFloat,_ size:CGFloat){
-    let label=NSAttributedString(string:text,attributes:[.font:NSFont(name:"PingFangSC-Medium",size:size)!,
-                 .foregroundColor:rgb(0xfff5d9),.kern:size*0.10])
+    let english = AppLanguage.current == .english
+    let font = english ? NSFont.systemFont(ofSize:size,weight:.medium) : NSFont(name:"PingFangSC-Medium",size:size)!
+    let label=NSAttributedString(string:text,attributes:[.font:font,
+                 .foregroundColor:rgb(0xfff5d9),.kern:size*(english ? 0.02 : 0.10)])
     let line=CTLineCreateWithAttributedString(label),b=CTLineGetBoundsWithOptions(line,.useGlyphPathBounds)
+    let available: CGFloat = g.width == 720 ? 680 : 340
+    if b.width + 5.1*size > available {
+        caption(text,g,x,y,size*0.95)
+        return
+    }
     g.saveGState();g.textMatrix = .identity;g.textPosition=P(x:x-b.midX,y:y-b.midY);CTLineDraw(line,g);g.restoreGState()
     for d:CGFloat in [-1,1] {
         let edge=x+(b.width/2+size*0.83)*d
@@ -81,15 +89,15 @@ func contact() throws {
     rig.layout(367)
     for (i,item) in Scene.fresh.enumerated(){
         g.saveGState(); g.translateBy(x:0,y:i<4 ? 439:0)
-        draw(g,Motion(scene:item,t:1.2,elapsed:2.3,x:-0.66,y:0.34),item.rawValue,x:180+360*Double(i%4),y:55,side:367,label:23.5)
+        draw(g,Motion(scene:item,t:1.2,elapsed:2.3,x:-0.66,y:0.34),item.title,x:180+360*Double(i%4),y:55,side:367,label:23.5)
         g.restoreGState()
     }
     let img=NSBitmapImageRep(cgImage:g.makeImage()!)
-    try img.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent("茉莉雨待机图鉴.png"))
+    try img.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(L("茉莉雨待机图鉴.png", "poses-en.png")))
 }
 func wardrobe() throws {
     let newPoses: [Outfit:Scene] = [.plum:.fan, .peach:.flower, .swan:.tea, .amber:.lyre]
-    func render(_ outfits: [Outfit], columns: Int, actions: Bool, filename: String) throws {
+    func render(_ outfits: [Outfit], columns: Int, actions: Bool, lead: [Outfit: Scene] = [:], filename: String) throws {
         let rows = actions ? 2 : (outfits.count + columns - 1) / columns
         let w = 360 * columns, h = 439
         let g = context(w, h*rows), skyImage = sky(w, h, columns)
@@ -97,20 +105,24 @@ func wardrobe() throws {
         rig.layout(367)
         for (i,outfit) in outfits.enumerated() {
             rig.wear(outfit)
-            let scenes: [Scene] = actions ? [.idle, newPoses[outfit] ?? .gala] : [.idle]
+            let scenes: [Scene] = actions ? [.idle, newPoses[outfit] ?? .gala] : [lead[outfit] ?? .idle]
             for (j,pose) in scenes.enumerated() {
                 g.saveGState()
                 g.translateBy(x:0, y:CGFloat((rows - 1 - i/columns - j)*h))
                 draw(g,Motion(scene:pose,t:1.2,elapsed:2.3,x:-0.33,y:0.25),
-                     j == 0 ? outfit.title : pose.rawValue, x:180+360*Double(i%columns),y:55,side:367,label:23.5)
+                     j == 0 ? outfit.title : pose.title, x:180+360*Double(i%columns),y:55,side:367,label:23.5)
                 g.restoreGState()
             }
         }
         let img = NSBitmapImageRep(cgImage:g.makeImage()!)
         try img.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(filename))
     }
-    try render(Outfit.allCases, columns:3, actions:false, filename:"茉莉雨衣橱.png")
-    try render(Outfit.collection, columns:Outfit.collection.count, actions:true, filename:"茉莉雨新装.png")
+    if AppLanguage.current == .english {
+        try render([.frost, .star, .rose, .amber], columns:4, actions:false,
+                   lead:[.star:.kitten, .rose:.tea, .amber:.lyre], filename:"moliyu.png")
+    }
+    try render(Outfit.allCases, columns:3, actions:false, filename:L("茉莉雨衣橱.png", "wardrobe-en.png"))
+    try render(Outfit.collection, columns:Outfit.collection.count, actions:true, filename:L("茉莉雨新装.png", "collection-en.png"))
 }
 func movie(closet: Bool) throws {
     let w=720,h=820,fps:Int32=24
@@ -120,14 +132,14 @@ func movie(closet: Bool) throws {
     if closet {
         for scene in [Scene.idle,.kitten,.casting] {
             for outfit in featured ? Outfit.collection : Outfit.allCases {
-                cues.append((outfit,scene,outfit.title + " · " + scene.rawValue,48))
+                cues.append((outfit,scene,outfit.title + " · " + scene.title,48))
             }
         }
     } else {
-        cues = Scene.fresh.map{(.frost,$0,$0.rawValue,120)}
+        cues = Scene.fresh.map{(.frost,$0,$0.title,120)}
     }
-    let title = featured ? "茉莉雨新装演示.mp4" : "茉莉雨换装演示.mp4"
-    let url=output.appendingPathComponent(closet ? title : "茉莉雨待机演示.mp4")
+    let title = featured ? L("茉莉雨新装演示.mp4", "MoliYu-Collection.mp4") : L("茉莉雨换装演示.mp4", "MoliYu-Wardrobe.mp4")
+    let url=output.appendingPathComponent(closet ? title : L("茉莉雨待机演示.mp4", "MoliYu-Idle.mp4"))
     let file=try AVAssetWriter(outputURL:url,fileType:.mp4)
     let input=AVAssetWriterInput(mediaType:.video,outputSettings:[AVVideoCodecKey:AVVideoCodecType.h264,AVVideoWidthKey:w,AVVideoHeightKey:h,AVVideoCompressionPropertiesKey:[AVVideoAverageBitRateKey:4350000,AVVideoMaxKeyFrameIntervalKey:48]])
     let bridge=AVAssetWriterInputPixelBufferAdaptor(assetWriterInput:input,sourcePixelBufferAttributes:[kCVPixelBufferPixelFormatTypeKey as String:kCVPixelFormatType_32BGRA,kCVPixelBufferWidthKey as String:w,kCVPixelBufferHeightKey as String:h,kCVPixelBufferCGImageCompatibilityKey as String:true,kCVPixelBufferCGBitmapContextCompatibilityKey as String:true])

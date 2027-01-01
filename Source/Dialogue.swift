@@ -6,6 +6,7 @@ final class Dialogue:NSPanel,NSTextFieldDelegate {
     private let log=NSTextView(),scroll=NSScrollView(),entry=NSTextField()
     private let send=NSButton(),closeButton=NSButton(),titleLabel=NSTextField(labelWithString:"")
     private let foot=NSTextField(labelWithString:"")
+    private var onlyGreeting=false
     private var turns=[(String,String)](),pending=""
     private(set) var request:LocalLink?
     private let gold=0xfce4a8
@@ -27,9 +28,8 @@ final class Dialogue:NSPanel,NSTextFieldDelegate {
         titleLabel.font = .systemFont(ofSize:15,weight:.semibold);titleLabel.textColor=rgb(0xf8f6ff)
         box.addSubview(titleLabel)
         closeButton.frame=NSRect(x:310,y:225,width:28,height:28)
-        closeButton.title="";closeButton.image=NSImage(systemSymbolName:"xmark.circle.fill",accessibilityDescription:"关闭并清空对话")
+        closeButton.title=""
         closeButton.isBordered=false;closeButton.contentTintColor=rgb(0xd3c9e9)
-        closeButton.toolTip="关闭并清空临时对话 (Esc)"
         closeButton.target=self;closeButton.action=#selector(shut)
         box.addSubview(closeButton)
         let rule=NSView(frame:NSRect(x:17,y:216,width:w-34,height:1))
@@ -49,7 +49,7 @@ final class Dialogue:NSPanel,NSTextFieldDelegate {
         box.addSubview(round)
         entry.frame=NSRect(x:25,y:43,width:235,height:23);entry.focusRingType = .none
         entry.isBezeled=false;entry.drawsBackground=false;entry.textColor=rgb(0xfdfaff)
-        entry.font = .systemFont(ofSize:14);entry.placeholderString="跟茉莉雨说句话…"
+        entry.font = .systemFont(ofSize:14)
         entry.usesSingleLineMode=true;entry.cell?.isScrollable=true;entry.delegate=self
         entry.cell?.sendsActionOnEndEditing=false
         entry.target=self;entry.action=#selector(submit);box.addSubview(entry)
@@ -58,7 +58,7 @@ final class Dialogue:NSPanel,NSTextFieldDelegate {
         send.target=self;send.action=#selector(submit);box.addSubview(send)
         foot.frame=NSRect(x:17,y:10,width:324,height:17);foot.font = .systemFont(ofSize:11)
         foot.textColor=rgb(0xbfb7d6)
-        box.addSubview(foot);style()
+        box.addSubview(foot);refreshLanguage()
     }
     func place(over host:NSWindow){
         guard let area=host.screen?.visibleFrame else{return}
@@ -76,20 +76,38 @@ final class Dialogue:NSPanel,NSTextFieldDelegate {
         pet.balloon.dismiss();pet.tag.update("",for:pet.window,accent:0)
         if !isVisible {
             turns.removeAll();log.string=""
-            let name=pet.penName
-            line("茉莉雨",name.isEmpty ? "终于肯来找我了？说吧，我听着呢。":name+"，终于肯来找我了？说吧，我听着呢。",gold)
+            greet()
         }
         place(over:pet.window)
         if !pet.check {NSApp.activate(ignoringOtherApps:true)}
         makeKeyAndOrderFront(nil);makeFirstResponder(entry)
     }
+    private func greet() {
+        let name = owner?.penName ?? ""
+        let prefix = name.isEmpty ? "" : name + L("，", ", ")
+        let greeting = L("终于肯来找我了？说吧，我听着呢。", "So you finally came to see me. Go on, I’m listening.")
+        line(L("茉莉雨", "MoliYu"), prefix + greeting, gold)
+        onlyGreeting = true
+    }
+    func refreshLanguage() {
+        closeButton.image = NSImage(systemSymbolName:"xmark.circle.fill", accessibilityDescription:L("关闭并清空对话", "Close and clear chat"))
+        closeButton.toolTip = L("关闭并清空临时对话 (Esc)", "Close and clear this chat (Esc)")
+        entry.placeholderString = L("跟茉莉雨说句话…", "Say something to MoliYu…")
+        // Keep any draft, transcript and in-flight request intact.
+        if isVisible && onlyGreeting {
+            log.string = ""
+            greet()
+        }
+        style()
+    }
     func style(){
-        titleLabel.stringValue=waiting ? "✦   茉莉雨正在想…" : "✦   茉莉雨"
-        foot.stringValue="临时对话  ·  发送会使用 Codex 额度  ·  关闭清空"
-        send.attributedTitle=NSAttributedString(string:waiting ? "停止":"发送",attributes:[.font:NSFont.systemFont(ofSize:13,weight:.semibold),.foregroundColor:rgb(0x241c37)])
+        titleLabel.stringValue=waiting ? L("✦   茉莉雨正在想…", "✦   MoliYu is thinking…") : L("✦   茉莉雨", "✦   MoliYu")
+        foot.stringValue=L("临时对话  ·  发送会使用 Codex 额度  ·  关闭清空", "Uses Codex quota  ·  Close to clear this chat")
+        send.attributedTitle=NSAttributedString(string:waiting ? L("停止", "Stop"):L("发送", "Send"),attributes:[.font:NSFont.systemFont(ofSize:13,weight:.semibold),.foregroundColor:rgb(0x241c37)])
         entry.isEditable = !waiting
     }
     private func line(_ who:String,_ text:String,_ color:Int){
+        onlyGreeting=false
         guard let store=log.textStorage else{return}
         let para=NSMutableParagraphStyle();para.lineSpacing=3;para.paragraphSpacing=7
         let label=NSAttributedString(string:who+"   ",attributes:[.font:NSFont.systemFont(ofSize:13,weight:.semibold),.foregroundColor:rgb(color),.paragraphStyle:para])
@@ -97,29 +115,29 @@ final class Dialogue:NSPanel,NSTextFieldDelegate {
         store.beginEditing();store.append(label);store.append(body);store.endEditing()
         log.scrollToEndOfDocument(nil)
     }
-    func remind(_ text:String){line("提醒",text,0xaaefdf)}
+    func remind(_ text:String){line(L("提醒", "Reminder"),text,0xaaefdf)}
     @objc func submit(_ sender:Any?){
         guard let pet=owner,!pet.check else{return}
-        if waiting {stop();line("提示","已停止。",0xd1c7ec);makeFirstResponder(entry);return}
+        if waiting {stop();line(L("提示", "Notice"),L("已停止。", "Stopped."),0xd1c7ec);makeFirstResponder(entry);return}
         if let editor=entry.currentEditor() as? NSTextView,editor.hasMarkedText(){return}
         let q=entry.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !q.isEmpty else{return}
-        if q.count>800 {line("提示","小窗一次最多发送 800 字。",0xd1c7ec);return}
-        entry.stringValue="";pending=q;line("你",q,0xa6ddff)
-        let job=LocalLink(),history=turns
+        if q.count>800 {line(L("提示", "Notice"),L("小窗一次最多发送 800 字。", "Messages can be up to 800 characters."),0xd1c7ec);return}
+        entry.stringValue="";pending=q;line(L("你", "You"),q,0xa6ddff)
+        let job=LocalLink(),history=turns,language=AppLanguage.current
         request=job;style();pet.cancelExtra()
         DispatchQueue.global(qos:.userInitiated).async { [weak self] in
-            let result=Result {try job.reply(q,history:history)}
+            let result=Result {try job.reply(q,history:history,language:language)}
             DispatchQueue.main.async {
                 guard let self,self.request === job,let owner=self.owner else{return}
                 self.request=nil;self.pending=""
                 switch result {
                 case .success(let text):
                     self.turns.append((q,text));self.turns=Array(self.turns.suffix(3))
-                    self.line("茉莉雨",text,self.gold);owner.act(.smile,for:2.4)
+                    self.line(L("茉莉雨", "MoliYu"),text,self.gold);owner.act(.smile,for:2.4)
                 case .failure(let error):
                     let problem=(error as? LinkError) ?? .requestFailed
-                    self.line("提示",problem.message,0xffaeac)
+                    self.line(L("提示", "Notice"),problem.message,0xffaeac)
                     self.entry.stringValue=q;owner.act(.listening,for:1.4)
                 }
                 self.style()

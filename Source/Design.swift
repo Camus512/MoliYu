@@ -47,6 +47,38 @@ enum Scene:String,CaseIterable {
     case idle="守候", reading="翻阅魔法书", coding="敲键盘", casting="星轨魔法", success="完成庆祝", sleeping="小憩", sitting="坐在边缘", stretching="伸懒腰", grooming="整理长发", stern="抱臂", smile="微笑", wink="眨眼", carry="飞行", soften="害羞", tail="收尾", flap="振翼", listening="侧耳", gift="星礼", yawning="打哈欠", gala="捧星许愿"
     case tea="浅尝茉莉茶",flower="闻茉莉花",kitten="膝上抱猫",fan="星扇掩笑"
     case letter="写信",lyre="怀抱里拉琴",cushion="倚着星枕",oracle="水晶占星"
+    var title: String {
+        switch self {
+        case .idle: return L(rawValue, "Standing")
+        case .reading: return L(rawValue, "Spellbook")
+        case .coding: return L(rawValue, "Typing")
+        case .casting: return L(rawValue, "Star Magic")
+        case .success: return L(rawValue, "Celebrate")
+        case .sleeping: return L(rawValue, "Nap")
+        case .sitting: return L(rawValue, "Perch")
+        case .stretching: return L(rawValue, "Stretch")
+        case .grooming: return L(rawValue, "Fix Her Hair")
+        case .stern: return L(rawValue, "Fold Arms")
+        case .smile: return L(rawValue, "Smile")
+        case .wink: return L(rawValue, "Wink")
+        case .carry: return L(rawValue, "Flight")
+        case .soften: return L(rawValue, "Blush")
+        case .tail: return L(rawValue, "Tail Flick")
+        case .flap: return L(rawValue, "Wing Flap")
+        case .listening: return L(rawValue, "Listen")
+        case .gift: return L(rawValue, "Star Gift")
+        case .yawning: return L(rawValue, "Yawn")
+        case .gala: return L(rawValue, "Make a Wish")
+        case .tea: return L(rawValue, "Jasmine Tea")
+        case .flower: return L(rawValue, "Jasmine Bloom")
+        case .kitten: return L(rawValue, "Cuddle a Cat")
+        case .fan: return L(rawValue, "Peek over a Fan")
+        case .letter: return L(rawValue, "Write a Letter")
+        case .lyre: return L(rawValue, "Play the Lyre")
+        case .cushion: return L(rawValue, "Star Pillow")
+        case .oracle: return L(rawValue, "Crystal Ball")
+        }
+    }
     var pose:Pose {
         switch self {
         case .tea:return .tea

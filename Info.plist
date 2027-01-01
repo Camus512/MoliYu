@@ -7,14 +7,14 @@
     <key>CFBundleDisplayName</key><string>茉莉雨</string>
     <key>CFBundleExecutable</key><string>Jasmine</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleVersion</key><string>4</string>
-    <key>CFBundleShortVersionString</key><string>6.1.0</string>
+    <key>CFBundleVersion</key><string>5</string>
+    <key>CFBundleShortVersionString</key><string>6.2.0</string>
     <key>CFBundleIconFile</key><string>Dragon.icns</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
-    <key>CFBundleDevelopmentRegion</key><string>zh-Hans</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>NSHumanReadableCopyright</key><string>茉莉雨 · 2026</string>
 </dict>
 </plist>

@@ -94,23 +94,35 @@ final class Balloon {
         label.textColor = rgb(0xfffaff)
         label.font = .systemFont(ofSize:13,weight:.medium)
         label.alignment = .center
+        label.usesSingleLineMode = false
+        label.maximumNumberOfLines = 0
+        label.cell?.wraps = true
+        label.lineBreakMode = .byWordWrapping
         holder.addSubview(label)
     }
     func dismiss(){
         revision += 1
         panel.orderOut(nil)
     }
+    func measure(_ text: String, available: CGFloat) -> NSSize {
+        label.stringValue = "✦  " + text
+        let limit = max(1, min(330, available - 36))
+        let width = min(limit, ceil(label.cell!.cellSize.width) + 4)
+        let bounds = NSRect(x: 0, y: 0, width: width, height: .greatestFiniteMagnitude)
+        let height = ceil(label.cell!.cellSize(forBounds: bounds).height)
+        label.frame = NSRect(x: 12, y: 9, width: width, height: height)
+        return NSSize(width: width + 24, height: height + 18)
+    }
     func show(_ text:String,for host:NSWindow,seconds:Double = 2.8){
         guard let area = host.screen?.visibleFrame else { return }
         revision += 1
         let ticket = revision
-        label.stringValue = "✦  " + text;label.sizeToFit()
-        let w = ceil(label.frame.width)+26, h:CGFloat = 34
+        let size = measure(text, available: area.width)
+        let w = size.width, h = size.height
         let x = host.frame.midX-host.frame.width*0.035-w/2
         let y = host.frame.maxY+h < area.maxY ? host.frame.maxY-1 : host.frame.minY-h
         let f = fit(NSRect(x:x,y:y,width:w,height:h),area)
         panel.setFrame(f,display:true)
-        label.frame = NSRect(x:4,y:(h-label.frame.height)/2,width:w-8,height:label.frame.height)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         DispatchQueue.main.asyncAfter(deadline:.now()+seconds) { [weak self] in

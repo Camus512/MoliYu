@@ -3,14 +3,14 @@ import Foundation
 extension Spot {
     var title:String {
         switch self {
-        case .head:return "头部"
-        case .horn:return "龙角"
-        case .body:return "普通点击"
-        case .chest:return "胸部"
-        case .wing:return "翅膀"
-        case .tail:return "尾巴"
-        case .leg:return "腿部"
-        case .intimate:return "敏感部位"
+        case .head:return L("头部", "Head")
+        case .horn:return L("龙角", "Horns")
+        case .body:return L("普通点击", "General")
+        case .chest:return L("胸部", "Chest")
+        case .wing:return L("翅膀", "Wings")
+        case .tail:return L("尾巴", "Tail")
+        case .leg:return L("腿部", "Legs")
+        case .intimate:return L("敏感部位", "Sensitive spots")
         }
     }
 }

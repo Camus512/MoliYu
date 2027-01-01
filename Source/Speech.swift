@@ -88,7 +88,7 @@ extension Companion {
     func voice(_ words:String,style:Delivery,preview:Bool=false){
         guard !check,!caughtUp,!suspended,!displayUnavailable() else{return}
         let duration=volume.percent>0 ? speaker.speak(words,as:style,level:volume.level):0
-        say(words,seconds:max(3.5,Double(words.count)*0.21+0.65,duration+0.32),force:preview)
+        say(words,seconds:max(3.5,Double(words.count)*(AppLanguage.current == .english ? 0.068 : 0.21)+0.65,duration+0.32),force:preview)
     }
     func leaveIdle(){
         hold.leave();activeAt=age;speaker.silence()
